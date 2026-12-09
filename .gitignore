@@ -1,0 +1,18 @@
+# Datasets & private arrays / masks
+*.npy
+*.npz
+AgriFood_*
+our_AgriFood*
+*mask*.png
+
+# Virtual environments & caches
+.venv/
+__pycache__/
+*.py[cod]
+*.pyo
+.ipynb_checkpoints/
+media/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db

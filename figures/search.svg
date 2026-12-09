@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="720" viewBox="0 0 1440 720" role="img" aria-labelledby="title desc">
+  <title id="title">How geometric Branch-and-Bound prunes a subtree</title>
+  <desc id="desc">The current best distance defines an incumbent ball around the query. Cluster A's covering ball intersects it, so A remains searchable. Cluster B's covering ball is completely outside it, so B and all descendants are pruned.</desc>
+  <defs>
+    <style>
+      .head { font-family: Arial, sans-serif; font-size: 25px; font-weight: 700; fill: #172033; letter-spacing: .2px; }
+      .subhead { font-family: Arial, sans-serif; font-size: 15px; font-weight: 700; fill: #586579; letter-spacing: 1px; }
+      .label { font-family: Arial, sans-serif; font-size: 18px; font-weight: 600; fill: #172033; }
+      .small { font-family: Arial, sans-serif; font-size: 15px; font-weight: 500; fill: #667085; }
+      .math { font-family: Arial, sans-serif; font-size: 17px; font-weight: 600; fill: #172033; }
+      .green { fill: #087F68; }
+      .red { fill: #C2413B; }
+      .darkline { stroke: #243247; stroke-width: 3; fill: none; stroke-linecap: round; }
+      .greenline { stroke: #087F68; stroke-width: 4; fill: none; stroke-linecap: round; }
+      .redline { stroke: #C2413B; stroke-width: 4; fill: none; stroke-linecap: round; }
+      .node { fill: #FFFFFF; stroke: #243247; stroke-width: 3; }
+      .nodegreen { fill: #EAF7F3; stroke: #087F68; stroke-width: 3.5; }
+      .nodered { fill: #FFF1EF; stroke: #C2413B; stroke-width: 3.5; }
+      .pill { font-family: Arial, sans-serif; font-size: 14px; font-weight: 700; fill: #FFFFFF; letter-spacing: .9px; }
+    </style>
+    <marker id="arrow-dark" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#243247"/></marker>
+    <marker id="arrow-red" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#C2413B"/></marker>
+  </defs>
+
+  <rect width="1440" height="720" fill="#FFFFFF"/>
+  <text x="56" y="58" class="head">HOW A SUBTREE GETS PRUNED</text>
+  <text x="56" y="88" class="small">Compare a cluster's closest possible distance with the best match found so far.</text>
+
+  <!-- Geometry panel -->
+  <rect x="42" y="120" width="820" height="520" rx="20" fill="#FBFCFE" stroke="#E5EAF0" stroke-width="2"/>
+  <text x="72" y="164" class="subhead">1  /  GEOMETRIC TEST</text>
+
+  <!-- Incumbent ball around q -->
+  <circle cx="260" cy="405" r="160" fill="#EAF0F8" fill-opacity=".76" stroke="#243247" stroke-width="3.5"/>
+  <text x="92" y="218" class="label">INCUMBENT BALL</text>
+  <path d="M235 229 L154 278" stroke="#8793A5" stroke-width="2" fill="none"/>
+  <circle cx="260" cy="405" r="8" fill="#172033"/>
+  <text x="224" y="445" class="label">query q</text>
+  <circle cx="420" cy="405" r="7" fill="#243247"/>
+  <path d="M260 405 L420 405" stroke="#243247" stroke-width="2.5" stroke-dasharray="7 7"/>
+  <text x="331" y="390" class="math">d*</text>
+  <text x="433" y="411" class="small">current best point</text>
+
+  <!-- Cluster A: its covering ball intersects the incumbent ball -->
+  <circle cx="384" cy="302" r="86" fill="#D8F2E9" fill-opacity=".68" stroke="#087F68" stroke-width="3.5" stroke-dasharray="10 8"/>
+  <circle cx="384" cy="302" r="6.5" fill="#087F68"/>
+  <text x="345" y="273" class="label green">cluster A</text>
+  <text x="397" y="322" class="small green">cA</text>
+  <path d="M384 302 L443 247" stroke="#087F68" stroke-width="3" stroke-linecap="round"/>
+  <text x="447" y="248" class="math green">rA</text>
+  <rect x="451" y="196" width="112" height="36" rx="18" fill="#087F68"/>
+  <text x="507" y="220" text-anchor="middle" class="pill">KEEP</text>
+  <text x="460" y="270" class="small green">LB(A) &lt; d*</text>
+
+  <!-- Cluster B: its covering ball is disjoint from the incumbent ball -->
+  <path d="M260 405 L695 387" stroke="#C2413B" stroke-width="2.5" stroke-dasharray="8 7" fill="none" marker-end="url(#arrow-red)" opacity=".85"/>
+  <text x="492" y="379" class="small red">query-to-centre distance</text>
+  <circle cx="700" cy="387" r="74" fill="#FCE4E1" fill-opacity=".72" stroke="#C2413B" stroke-width="3.5" stroke-dasharray="10 8"/>
+  <circle cx="700" cy="387" r="6.5" fill="#C2413B"/>
+  <text x="670" y="290" class="label red">cluster B</text>
+  <text x="710" y="414" class="small red">cB</text>
+  <path d="M700 387 L752 335" stroke="#C2413B" stroke-width="3" stroke-linecap="round"/>
+  <text x="758" y="340" class="math red">rB</text>
+  <path d="M664 351 L736 423 M736 351 L664 423" stroke="#C2413B" stroke-width="6" stroke-linecap="round"/>
+  <rect x="632" y="490" width="136" height="36" rx="18" fill="#C2413B"/>
+  <text x="700" y="514" text-anchor="middle" class="pill">PRUNE</text>
+  <text x="700" y="550" text-anchor="middle" class="math red">LB(B) ≥ d*</text>
+  <text x="700" y="575" text-anchor="middle" class="small">no descendant can win</text>
+
+  <!-- Tree panel -->
+  <rect x="884" y="120" width="514" height="520" rx="20" fill="#FBFCFE" stroke="#E5EAF0" stroke-width="2"/>
+  <text x="914" y="164" class="subhead">2  /  TREE DECISION</text>
+  <circle cx="1140" cy="222" r="34" class="node"/>
+  <text x="1140" y="229" text-anchor="middle" class="label">root</text>
+
+  <!-- Branch A is retained and expanded -->
+  <path d="M1117 248 L1034 333" class="greenline"/>
+  <circle cx="1034" cy="356" r="38" class="nodegreen"/>
+  <text x="1034" y="363" text-anchor="middle" class="label green">A</text>
+  <path d="M1018 392 L970 475 M1050 392 L1098 475" class="greenline"/>
+  <circle cx="970" cy="492" r="24" class="nodegreen"/>
+  <circle cx="1098" cy="492" r="24" class="nodegreen"/>
+  <text x="970" y="498" text-anchor="middle" class="small green">leaf</text>
+  <text x="1098" y="498" text-anchor="middle" class="small green">leaf</text>
+  <rect x="950" y="548" width="168" height="36" rx="18" fill="#087F68"/>
+  <text x="1034" y="572" text-anchor="middle" class="pill">EXPAND A</text>
+
+  <!-- Branch B is removed; descendants are never visited -->
+  <path d="M1163 248 L1258 333" class="redline"/>
+  <circle cx="1260" cy="356" r="38" class="nodered"/>
+  <text x="1260" y="363" text-anchor="middle" class="label red">B</text>
+  <path d="M1234 330 L1286 382 M1286 330 L1234 382" class="redline"/>
+  <path d="M1260 395 L1224 469 M1260 395 L1313 469" stroke="#D5DCE5" stroke-width="3" stroke-dasharray="7 7" fill="none"/>
+  <circle cx="1224" cy="486" r="23" fill="#F4F6F8" stroke="#D5DCE5" stroke-width="2.5" stroke-dasharray="5 5"/>
+  <circle cx="1313" cy="486" r="23" fill="#F4F6F8" stroke="#D5DCE5" stroke-width="2.5" stroke-dasharray="5 5"/>
+  <path d="M1212 474 L1236 498 M1236 474 L1212 498 M1301 474 L1325 498 M1325 474 L1301 498" stroke="#C2413B" stroke-width="2.5" stroke-linecap="round"/>
+  <rect x="1176" y="548" width="168" height="36" rx="18" fill="#C2413B"/>
+  <text x="1260" y="572" text-anchor="middle" class="pill">PRUNE B</text>
+
+  <!-- Core rule -->
+  <rect x="42" y="658" width="1356" height="42" rx="12" fill="#F2F5F9"/>
+  <text x="720" y="685" text-anchor="middle" class="math">ℓ(q,u) = max(0, ||q - c_u||₂ − r_u)     ·     prune when ℓ(q,u) ≥ d*</text>
+</svg>

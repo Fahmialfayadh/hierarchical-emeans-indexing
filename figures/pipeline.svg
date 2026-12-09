@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="560" viewBox="0 0 1040 560" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#111"/>
+    </marker>
+  </defs>
+
+  <rect width="1040" height="560" fill="#ffffff"/>
+  <text x="40" y="38" font-size="21" font-weight="700" fill="#111">Index Construction — Offline, Once</text>
+  <text x="40" y="60" font-size="12.5" fill="#555">Recursive E-means builds the concept tree. Every node stores a centroid and a covering radius.</text>
+
+  <!-- memory bank -->
+  <rect x="60" y="95" width="250" height="76" rx="6" fill="#fff" stroke="#111" stroke-width="1.4"/>
+  <text x="185" y="124" text-anchor="middle" font-size="13" font-weight="700" fill="#111">Memory bank X</text>
+  <text x="185" y="148" text-anchor="middle" font-size="11.5" fill="#333">N = 337,500 · D = 32</text>
+
+  <!-- build_node -->
+  <rect x="390" y="95" width="280" height="76" rx="6" fill="#fff" stroke="#111" stroke-width="1.4"/>
+  <text x="530" y="122" text-anchor="middle" font-size="13" font-weight="700" fill="#111">build_node(indices, depth)</text>
+  <text x="530" y="146" text-anchor="middle" font-size="11.5" fill="#333">centroid c_u · radius r_u</text>
+
+  <!-- decision -->
+  <polygon points="530,215 680,270 530,325 380,270" fill="#fff" stroke="#111" stroke-width="1.4"/>
+  <text x="530" y="262" text-anchor="middle" font-size="11" fill="#111">n ≤ leaf_size</text>
+  <text x="530" y="280" text-anchor="middle" font-size="11" fill="#111">or depth = max_depth?</text>
+
+  <!-- leaf -->
+  <rect x="760" y="235" width="230" height="70" rx="6" fill="#fff" stroke="#111" stroke-width="1.4"/>
+  <text x="875" y="263" text-anchor="middle" font-size="13" font-weight="700" fill="#111">leaf</text>
+  <text x="875" y="286" text-anchor="middle" font-size="11.5" fill="#333">store point_indices</text>
+
+  <!-- e-means -->
+  <rect x="760" y="350" width="230" height="80" rx="6" fill="#fff" stroke="#111" stroke-width="1.4"/>
+  <text x="875" y="377" text-anchor="middle" font-size="12.5" font-weight="700" fill="#111">E-means on subset</text>
+  <text x="875" y="398" text-anchor="middle" font-size="10.5" fill="#333">k = min(8, max(2, ⌈n / leaf_size⌉))</text>
+  <text x="875" y="416" text-anchor="middle" font-size="10.5" fill="#555">5 epochs · seed + node_id</text>
+
+  <!-- recurse -->
+  <rect x="390" y="350" width="280" height="80" rx="6" fill="#fff" stroke="#111" stroke-width="1.4"/>
+  <text x="530" y="377" text-anchor="middle" font-size="12.5" font-weight="700" fill="#111">for each non-empty cluster</text>
+  <text x="530" y="399" text-anchor="middle" font-size="11" fill="#333">recurse build_node(child_indices,</text>
+  <text x="530" y="417" text-anchor="middle" font-size="11" fill="#333">depth + 1)</text>
+
+  <!-- arrows -->
+  <line x1="310" y1="133" x2="384" y2="133" stroke="#111" stroke-width="1.4" marker-end="url(#a)"/>
+  <line x1="530" y1="171" x2="530" y2="209" stroke="#111" stroke-width="1.4" marker-end="url(#a)"/>
+  <line x1="680" y1="270" x2="754" y2="270" stroke="#111" stroke-width="1.4" marker-end="url(#a)"/>
+  <text x="700" y="260" font-size="10.5" fill="#555">yes</text>
+
+  <polyline points="530,325 530,336 875,336 875,344" fill="none" stroke="#111" stroke-width="1.4" marker-end="url(#a)"/>
+  <text x="540" y="332" font-size="10.5" fill="#555">no</text>
+
+  <line x1="760" y1="390" x2="676" y2="390" stroke="#111" stroke-width="1.4" marker-end="url(#a)"/>
+
+  <!-- recursion loop back to build_node -->
+  <polyline points="390,390 350,390 350,70 530,70 530,89" fill="none" stroke="#111" stroke-width="1.4" marker-end="url(#a)"/>
+  <text x="360" y="82" font-size="10.5" fill="#555">recurse</text>
+
+  <!-- measured note -->
+  <text x="60" y="500" font-size="11" fill="#333">Measured default: 646 nodes, 460 leaves, mean leaf 733, max leaf 1,813.</text>
+  <text x="60" y="520" font-size="11" fill="#333">leaf_size is a stop threshold, not a hard cap (depth limit can leave larger leaves).</text>
+</svg>

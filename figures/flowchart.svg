@@ -1,0 +1,151 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1340" height="1110" viewBox="0 0 1340 1110" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#111"/>
+    </marker>
+  </defs>
+
+  <rect width="1340" height="1110" fill="#ffffff"/>
+  <text x="40" y="38" font-size="21" font-weight="700" fill="#111">Query Search — Control Flow</text>
+  <text x="40" y="60" font-size="12.5" fill="#555">One query, one leaf budget B. Every step names the state it updates in adaptive_bnb_query.</text>
+
+  <!-- START -->
+  <rect x="100" y="70" width="360" height="50" rx="22" fill="#fff" stroke="#111" stroke-width="1.4"/>
+  <text x="280" y="100" text-anchor="middle" font-size="12.5" font-weight="700" fill="#111">START · query q, leaf budget B</text>
+
+  <!-- greedy -->
+  <rect x="100" y="150" width="360" height="86" rx="6" fill="#fff" stroke="#111" stroke-width="1.4"/>
+  <text x="280" y="174" text-anchor="middle" font-size="13" font-weight="700" fill="#111">Greedy descent</text>
+  <text x="280" y="196" text-anchor="middle" font-size="11" fill="#333">for each level: compute ℓ(u) for all children</text>
+  <text x="280" y="216" text-anchor="middle" font-size="11" fill="#333">move to argmin; store siblings in skipped</text>
+
+  <!-- evaluate greedy leaf -->
+  <rect x="100" y="266" width="360" height="70" rx="6" fill="#fff" stroke="#111" stroke-width="1.4"/>
+  <text x="280" y="292" text-anchor="middle" font-size="13" font-weight="700" fill="#111">Evaluate greedy leaf</text>
+  <text x="280" y="315" text-anchor="middle" font-size="11" fill="#333">D* ← min ‖q − x_i‖² ; leaves ← 1</text>
+
+  <!-- seed -->
+  <rect x="100" y="366" width="360" height="86" rx="6" fill="#fff" stroke="#111" stroke-width="1.4"/>
+  <text x="280" y="390" text-anchor="middle" font-size="13" font-weight="700" fill="#111">Seed frontier H</text>
+  <text x="280" y="412" text-anchor="middle" font-size="11" fill="#333">push (ℓ, u) ∈ skipped if ℓ² &lt; D*</text>
+  <text x="280" y="432" text-anchor="middle" font-size="11" fill="#333">otherwise prune u</text>
+
+  <!-- D1 -->
+  <polygon points="280,482 430,530 280,578 130,530" fill="#fff" stroke="#111" stroke-width="1.4"/>
+  <text x="280" y="535" text-anchor="middle" font-size="12" fill="#111">H empty?</text>
+
+  <!-- pop -->
+  <rect x="100" y="592" width="360" height="46" rx="6" fill="#fff" stroke="#111" stroke-width="1.4"/>
+  <text x="280" y="620" text-anchor="middle" font-size="12" fill="#111">pop min (ℓ, u) from H</text>
+
+  <!-- D2 -->
+  <polygon points="280,652 430,700 280,748 130,700" fill="#fff" stroke="#111" stroke-width="1.4"/>
+  <text x="280" y="705" text-anchor="middle" font-size="12" fill="#111">ℓ² ≥ D*?</text>
+
+  <!-- D3 -->
+  <polygon points="280,767 430,815 280,863 130,815" fill="#fff" stroke="#111" stroke-width="1.4"/>
+  <text x="280" y="820" text-anchor="middle" font-size="12" fill="#111">leaves ≥ B?</text>
+
+  <!-- D4 -->
+  <polygon points="280,882 430,930 280,978 130,930" fill="#fff" stroke="#111" stroke-width="1.4"/>
+  <text x="280" y="935" text-anchor="middle" font-size="12" fill="#111">u is leaf?</text>
+
+  <!-- vertical arrows -->
+  <line x1="280" y1="120" x2="280" y2="144" stroke="#111" stroke-width="1.4" marker-end="url(#a)"/>
+  <line x1="280" y1="236" x2="280" y2="260" stroke="#111" stroke-width="1.4" marker-end="url(#a)"/>
+  <line x1="280" y1="336" x2="280" y2="360" stroke="#111" stroke-width="1.4" marker-end="url(#a)"/>
+  <line x1="280" y1="452" x2="280" y2="476" stroke="#111" stroke-width="1.4" marker-end="url(#a)"/>
+  <line x1="280" y1="578" x2="280" y2="586" stroke="#111" stroke-width="1.4" marker-end="url(#a)"/>
+  <text x="290" y="589" font-size="10.5" fill="#555">no</text>
+  <line x1="280" y1="638" x2="280" y2="646" stroke="#111" stroke-width="1.4" marker-end="url(#a)"/>
+  <line x1="280" y1="748" x2="280" y2="761" stroke="#111" stroke-width="1.4" marker-end="url(#a)"/>
+  <text x="290" y="762" font-size="10.5" fill="#555">no</text>
+  <line x1="280" y1="863" x2="280" y2="876" stroke="#111" stroke-width="1.4" marker-end="url(#a)"/>
+  <text x="290" y="877" font-size="10.5" fill="#555">no</text>
+
+  <!-- exits (pill shape matches terminal legend) -->
+  <rect x="560" y="500" width="320" height="60" rx="28" fill="#fff" stroke="#111" stroke-width="1.4"/>
+  <text x="720" y="524" text-anchor="middle" font-size="12" font-weight="700" fill="#111">EXACT (frontier empty)</text>
+  <text x="720" y="546" text-anchor="middle" font-size="11" fill="#333">return √D*</text>
+  <line x1="430" y1="530" x2="554" y2="530" stroke="#111" stroke-width="1.4" marker-end="url(#a)"/>
+  <text x="455" y="520" font-size="10.5" fill="#555">yes</text>
+
+  <rect x="560" y="670" width="340" height="60" rx="28" fill="#fff" stroke="#111" stroke-width="1.4"/>
+  <text x="730" y="694" text-anchor="middle" font-size="12" font-weight="700" fill="#111">clear H — all remaining ℓ² ≥ D*</text>
+  <text x="730" y="716" text-anchor="middle" font-size="11" fill="#333">EXACT complete → return √D*</text>
+  <line x1="430" y1="700" x2="554" y2="700" stroke="#111" stroke-width="1.4" marker-end="url(#a)"/>
+  <text x="455" y="690" font-size="10.5" fill="#555">yes</text>
+
+  <rect x="560" y="785" width="340" height="60" rx="28" fill="#fff" stroke="#111" stroke-width="1.4"/>
+  <text x="730" y="809" text-anchor="middle" font-size="12" font-weight="700" fill="#111">BUDGET exhausted</text>
+  <text x="730" y="831" text-anchor="middle" font-size="11" fill="#333">return √D*</text>
+  <line x1="430" y1="815" x2="554" y2="815" stroke="#111" stroke-width="1.4" marker-end="url(#a)"/>
+  <text x="455" y="805" font-size="10.5" fill="#555">yes</text>
+
+  <!-- leaf branch -->
+  <rect x="560" y="880" width="320" height="56" rx="6" fill="#fff" stroke="#111" stroke-width="1.4"/>
+  <text x="720" y="904" text-anchor="middle" font-size="12" font-weight="700" fill="#111">evaluate leaf u</text>
+  <text x="720" y="924" text-anchor="middle" font-size="11" fill="#333">update D* ; leaves ← leaves + 1</text>
+  <line x1="430" y1="930" x2="554" y2="908" stroke="#111" stroke-width="1.4" marker-end="url(#a)"/>
+  <text x="470" y="900" font-size="10.5" fill="#555">yes</text>
+
+  <!-- internal branch -->
+  <rect x="560" y="960" width="320" height="56" rx="6" fill="#fff" stroke="#111" stroke-width="1.4"/>
+  <text x="720" y="984" text-anchor="middle" font-size="12" font-weight="700" fill="#111">expand u</text>
+  <text x="720" y="1004" text-anchor="middle" font-size="11" fill="#333">push children with ℓ² &lt; D* ; prune rest</text>
+  <line x1="430" y1="930" x2="554" y2="988" stroke="#111" stroke-width="1.4" marker-end="url(#a)"/>
+  <text x="470" y="968" font-size="10.5" fill="#555">no</text>
+
+  <!-- loop back to D1 -->
+  <polyline points="880,908 940,908 940,1060 60,1060 60,530 124,530" fill="none" stroke="#111" stroke-width="1.3" marker-end="url(#a)"/>
+  <polyline points="880,988 940,988 940,1060" fill="none" stroke="#111" stroke-width="1.3"/>
+  <text x="950" y="1045" font-size="10.5" fill="#555">loop</text>
+
+  <!-- state panel -->
+  <rect x="980" y="150" width="330" height="700" rx="8" fill="#fafafa" stroke="#ddd"/>
+  <text x="1000" y="180" font-size="13" font-weight="700" fill="#111">Search state</text>
+
+  <text x="1000" y="212" font-size="11" fill="#111" font-weight="700">H</text>
+  <text x="1030" y="212" font-size="10.5" fill="#333">min-heap of (ℓ, ‖q−c‖, tie, node)</text>
+  <text x="1000" y="238" font-size="11" fill="#111" font-weight="700">skipped</text>
+  <text x="1058" y="238" font-size="10.5" fill="#333">siblings skipped by greedy descent</text>
+  <text x="1000" y="264" font-size="11" fill="#111" font-weight="700">D*</text>
+  <text x="1030" y="264" font-size="10.5" fill="#333">incumbent squared distance</text>
+  <text x="1000" y="290" font-size="11" fill="#111" font-weight="700">leaves</text>
+  <text x="1060" y="290" font-size="10.5" fill="#333">evaluated leaves (starts at 1)</text>
+  <text x="1000" y="316" font-size="11" fill="#111" font-weight="700">cands</text>
+  <text x="1058" y="316" font-size="10.5" fill="#333">evaluated points</text>
+
+  <line x1="1000" y1="340" x2="1290" y2="340" stroke="#ddd"/>
+
+  <text x="1000" y="366" font-size="11" font-weight="700" fill="#111">Invariant</text>
+  <text x="1000" y="388" font-size="10.5" fill="#333">ℓ(u) ≤ min distance to any point in u</text>
+  <text x="1000" y="408" font-size="10.5" fill="#333">so ℓ(u)² ≥ D* proves u cannot win</text>
+
+  <line x1="1000" y1="432" x2="1290" y2="432" stroke="#ddd"/>
+
+  <text x="1000" y="458" font-size="11" font-weight="700" fill="#111">Budget</text>
+  <text x="1000" y="480" font-size="10.5" fill="#333">B = 1  → greedy (one leaf)</text>
+  <text x="1000" y="500" font-size="10.5" fill="#333">B = ∞ → exact (frontier empties)</text>
+  <text x="1000" y="520" font-size="10.5" fill="#333">cost ≈ B × mean leaf (budget-bound)</text>
+
+  <line x1="1000" y1="544" x2="1290" y2="544" stroke="#ddd"/>
+
+  <text x="1000" y="570" font-size="11" font-weight="700" fill="#111">Returned</text>
+  <text x="1000" y="592" font-size="10.5" fill="#333">score = √D*</text>
+  <text x="1000" y="612" font-size="10.5" fill="#333">search_complete = not budget_exhausted</text>
+  <text x="1000" y="632" font-size="10.5" fill="#333">frontier_remaining = |H| at exit</text>
+  <text x="1000" y="652" font-size="10.5" fill="#333">subtrees_pruned / subtrees_expanded</text>
+
+  <line x1="1000" y1="676" x2="1290" y2="676" stroke="#ddd"/>
+
+  <text x="1000" y="702" font-size="11" font-weight="700" fill="#111">Shapes</text>
+  <rect x="1000" y="716" width="34" height="18" rx="4" fill="#fff" stroke="#111"/>
+  <text x="1044" y="730" font-size="10.5" fill="#333">process</text>
+  <polygon points="1017,750 1041,762 1017,774 993,762" fill="#fff" stroke="#111"/>
+  <text x="1044" y="766" font-size="10.5" fill="#333">decision</text>
+  <rect x="1000" y="784" width="34" height="18" rx="9" fill="#fff" stroke="#111"/>
+  <text x="1044" y="798" font-size="10.5" fill="#333">terminal</text>
+
+  <text x="1000" y="828" font-size="10" fill="#777">Source: main.ipynb · adaptive_bnb_query</text>
+</svg>
