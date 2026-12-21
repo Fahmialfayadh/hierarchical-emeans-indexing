@@ -1,4 +1,4 @@
-# HIerarchical E-means Index for Fast 1-NN Anomaly Scoring
+# Hierarchical E-means Index for Fast 1-NN Anomaly Scoring
 
 How do you find the nearest neighbour among **337,500 vectors** for **900,000 queries** without waiting like a night owl? This note walks through the idea, the math, and the code behind the hierarchical E-means index in `main.ipynb`.
 
@@ -91,7 +91,7 @@ A node becomes a **leaf** (storing `point_indices` instead of `children`) as soo
 > - **Too large**: each leaf holds too many points to scan linearly, losing the speedup from clustering.
 > - **Stop threshold, not a hard cap**: because `max_depth = 4` can stop recursion before a cluster shrinks to `1,024`, a leaf can occasionally exceed `1,024` points (measured max: `1,813`).
 
-On the AgriFood memory bank ($N = 337{,}500, D = 32$), the whole tree builds in **12.099 s** with **646 nodes**, **460 leaves**, max depth **4**, and leaf sizes between **57** and **1,813** (mean **733.7**).
+On the AgriFood memory bank ($N = 337{,}500, D = 32$), the whole tree builds in **4.162 s** with **646 nodes**, **460 leaves**, max depth **4**, and leaf sizes between **57** and **1,813** (mean **733.7**).
 
 ![Build flow](figures/pipeline.svg)
 
@@ -131,13 +131,13 @@ cannot contain a strictly closer point, so we discard the entire subtree immedia
 
 ## 5. Searching the Tree: Greedy First, Then Best-First B&B
 
-The benchmark uses two search paths. Greedy inference routes queries in batches and evaluates each destination leaf as a group. Adaptive B&B remains a single-query best-first search that revisits promising siblings when its leaf budget $B$ allows.
+Both search modes share the same root-to-leaf greedy initialization and geometric lower bound:
 
-1. **Batched Greedy (`inference_greedy`):** `_best_child_batch` evaluates child bounds for a query chunk at once, preserving the scalar rule $(\ell(q, u), \lVert q - c_u \rVert_2)$ and its center-distance tie-break. `_route_to_leaves` buckets queries by destination leaf; each leaf's contiguous `leaf_points` is then scored for the bucket with centroid-shifted float64 matrix multiplication. This returns the same greedy leaf decisions without a Python descent loop per query.
-2. **Adaptive Best-First B&B (`adaptive_bnb_query`):** This path retains the scalar greedy initialization using `select_best_child` and `evaluate_leaf`. Siblings with $\ell^2 < D^*$ are pushed into a min-heap `frontier` ordered by $(\ell, \lVert q - c_u \rVert_2)$. In each iteration, we extract the best entry:
+1. **Greedy Search (`B = 1`, `inference_greedy`):** `_greedy_phase1_torch` routes queries through the tree by partitioning them contiguously at each level and evaluating child lower bounds via centroid-shifted single-precision GEMM (`_child_bounds_torch`), preserving the $(\ell(q, u), \lVert q - c_u \rVert_2)$ selection rule. At each leaf, queries are scored against precomputed centroid-shifted leaf coordinates in cache-friendly chunks, avoiding catastrophic cancellation while utilizing multi-core BLAS throughput.
+2. **Adaptive Best-First B&B (`inference_adaptive_bnb`):** For `B = 1`, search delegates directly to `inference_greedy` because evaluating a single leaf requires no heap expansion. For `B >= 2` (or exact search with `B = None`), Phase 1 reuses `_greedy_phase1_torch` to establish the initial incumbent $D^*$, `_collect_chunk_surviving_siblings` gathers siblings satisfying $\ell^2 < D^*$ in chunks, and each query with a non-empty min-heap `frontier` executes best-first branch-and-bound:
    - **Exact bound cutoff:** If $\ell^2 \ge D^*$, heap order proves every remaining node in `frontier` also fails the bound. We clear `frontier` and stop (`search_complete = True`).
    - **Budget cutoff:** If `leaves_evaluated >= B`, we push the entry back and stop (`budget_exhausted = True`).
-   - **Process node:** If it is a leaf, we scan its points, update $D^*$, and increment `leaves_evaluated`. If it is an internal cluster, we expand its children and push those passing $\ell_{\text{child}}^2 < D^*$ onto `frontier`. (Notice that a cluster can have a mix of leaf children and sub-cluster children—the `is_leaf` check handles both seamlessly.)
+   - **Process node:** If it is a leaf, `evaluate_leaf_node` scans its contiguous centroid-shifted points, updates $D^*$, and increments `leaves_evaluated`. If it is an internal cluster, `node_children_bounds` computes vectorized child bounds and pushes those passing $\ell_{\text{child}}^2 < D^*$ onto `frontier`.
 
 ```text
 Algorithm: AdaptiveBestFirstSearch(root, data, q, B)
@@ -197,7 +197,7 @@ Output: anomaly score √best_dist_sq
 | **Bound cutoff** | Popped $\ell^2 \ge D^*$ | `False` | `True` | `0` (cleared) |
 | **Budget reached** | `leaves_evaluated >= B` before processing | `True` | `False` | Includes pushed-back node |
 
-Because the bound check runs **before** the budget check, a query proven exact right at its $B$-th leaf correctly reports `search_complete = True`. Since the greedy leaf counts as leaf `1`, `B = 1` evaluates the same selected leaf as Greedy. The batched DGEMM and scalar scan can differ only by floating-point rounding; their detection metrics match.
+Because the bound check runs **before** the budget check, a query proven exact right at its $B$-th leaf correctly reports `search_complete = True`. Since the greedy leaf counts as leaf `1`, `B = 1` evaluates only that selected leaf with no heap overhead and is reported under `E-means Greedy (B=1)`.
 
 ![Query control flow](figures/flowchart.svg)
 
@@ -219,18 +219,19 @@ Per-query runtime is dominated by $C$ (`candidates_evaluated`), which behaves di
 
 ### Full Test Set Benchmark ($Q = 900{,}000$ Queries)
 
-Measured from `benchmark_results/full_test/model_metrics.csv`:
+Measured on the full AgriFood test set (`benchmark_results/full_test/model_metrics.csv`):
 
-| Model | ROC-AUC | PR-AUC | Elapsed (s) | Avg Candidates | Speedup vs Deep k-NN | Candidate Reduction |
-|---|---|---|---|---|---|---|
-| Deep k-NN baseline | `0.7186` | `0.2382` | `28,853.1` | `337,500.0` | `1.0×` | `0.0%` |
-| **E-means Greedy (`B=1`)** | **`0.8442`** | **`0.5665`** | **`6.36`** | **`778.6`** | **`4,537.4×`** | **`99.77%`** |
-| Adaptive B&B (`B=1`) | `0.8442` | `0.5665` | `171.7` | `778.6` | `168.0×` | `99.77%` |
-| Adaptive B&B (`B=2`) | `0.8436` | `0.5642` | `253.5` | `1,550.1` | `113.8×` | `99.54%` |
-| Adaptive B&B (`B=4`) | `0.8423` | `0.5617` | `403.1` | `3,111.7` | `71.6×` | `99.08%` |
-| Adaptive B&B (`B=8`) | `0.8420` | `0.5561` | `713.7` | `6,229.7` | `40.4×` | `98.15%` |
+| Model | ROC-AUC | PR-AUC | F1@TNR95 | Acc@TNR95 | Elapsed (s) | Avg Candidates | Speedup vs Deep k-NN | Candidate Reduction |
+|---|---|---|---|---|---|---|---|---|
+| Deep k-NN baseline | `0.7186` | `0.2382` | `0.3242` | `0.9051` | `28,853.1` | `337,500.0` | `1.0×` | `0.0%` |
+| **E-means Greedy (`B=1`)** | **`0.8442`** | **`0.5665`** | **`0.5333`** | **`0.9251`** | **`1.19`** | **`778.6`** | **`24,150.4×`** | **`99.77%`** |
+| Adaptive B&B (`B=2`) | `0.8436` | `0.5642` | `0.5310` | `0.9249` | `51.24` | `1,550.1` | `563.1×` | `99.54%` |
+| Adaptive B&B (`B=4`) | `0.8423` | `0.5617` | `0.5272` | `0.9245` | `93.58` | `3,111.7` | `308.3×` | `99.08%` |
+| Adaptive B&B (`B=8`) | `0.8420` | `0.5561` | `0.5257` | `0.9243` | `174.79` | `6,229.7` | `165.1×` | `98.15%` |
 
-**Key takeaway:** On this 1-NN anomaly score, batched `B = 1` Greedy cuts candidate evaluations by **99.77%**, completes inference in **6.36 s** (a **4,537.4×** speedup over Deep k-NN), and achieves stronger anomaly separation than the brute-force baseline (ROC-AUC `0.8442` vs `0.7186`; PR-AUC `0.5665` vs `0.2382`). The tree shape and detection metrics are unchanged; the speedup comes from batched routing, leaf bucketing, and centroid-shifted BLAS scoring.
+![Detection metrics at TNR = 0.95 and inference elapsed time](tnr95_and_elapsed.png)
+
+**Key takeaway:** `E-means Greedy (B=1)` reduces candidate evaluations by **99.77%**, finishes inference across all 900,000 queries in **1.19 s** (**24,150.4×** faster than brute-force Deep k-NN), and improves detection performance across all reported metrics (ROC-AUC `0.8442` vs `0.7186`, PR-AUC `0.5665` vs `0.2382`, F1@TNR95 `0.5333` vs `0.3242`). Increasing the leaf budget (`B = 2, 4, 8`) explores additional candidate leaves via per-query best-first heap expansion (`51.24 s` to `174.79 s`), trading runtime for tighter approximations to exact 1-NN distance.
 
 ---
 
@@ -239,10 +240,15 @@ Measured from `benchmark_results/full_test/model_metrics.csv`:
 | File / Symbol | Role |
 |---|---|
 | `main.py` | Brute-force Deep k-NN baseline and ROC/F1 evaluation |
-| `main.ipynb` | E-means tree index, Greedy & B&B query routines, and benchmarks |
+| `main.ipynb` | E-means tree index, Greedy & Adaptive B&B routines, and full-test benchmarks |
 | `fit_e_means` | Wrapper for `faiss.contrib.e_means.NumpyEmeans` |
-| `TreeNode` / `EMeansTreeIndex` | Node (`centroid`, `radius`, `children`, `point_indices`, contiguous child summaries and leaf points) and index wrapper |
+| `TreeNode` / `EMeansTreeIndex` | Node summaries (`centroid`, `radius`, children, and contiguous centroid-shifted leaf/child arrays) and index wrapper |
 | `build_e_means_index` | Recursive offline builder with adaptive $k$ and stopping criteria |
-| `node_lower_bound` | Computes $\ell(q, u)$ and center distance tie-breaker |
-| `inference_greedy` / `greedy_query` | Batched Greedy inference and its single-query wrapper |
-| `adaptive_bnb_query` | Single-query, budgeted best-first B&B search |
+| `node_lower_bound` / `node_children_bounds` | Scalar and vectorized $\ell(q, u)$ lower-bound computation |
+| `evaluate_leaf` / `evaluate_leaf_node` | Reference and contiguous centroid-shifted leaf distance scan |
+| `inference_greedy` / `greedy_query` | Level-contiguous Greedy inference (`B=1`) and single-query wrapper |
+| `inference_adaptive_bnb` / `adaptive_bnb_query` | Batched-Phase-1 Adaptive B&B inference and single-query reference |
+| `laporan.pdf` | Technical report on methodology, complexity analysis, and full-test evaluation |
+| `tnr95_and_elapsed.png` | TNR = 0.95 detection metrics and elapsed-time comparison chart |
+| `scripts/animate_emeans.py` / `figures/emeans_overview.mp4` | Manim overview animation generator and rendered video |
+| `scripts/animate_emeans_gif.py` / `figures/emeans_demo.gif` | Demo GIF generator and rendered animation |

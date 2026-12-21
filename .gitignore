@@ -16,3 +16,6 @@ media/
 # OS / editor noise
 .DS_Store
 Thumbs.db
+
+# Typst source
+*.typ
