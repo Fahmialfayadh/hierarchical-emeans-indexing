@@ -35,7 +35,7 @@ def inference_deep_knn(features_test, memory_bank):
     for i in range(0,num_test):
         print ("i",i)
 
-        distances = np.linalg.norm(memory_bank-features_test[i],axis=0)
+        distances = np.linalg.norm(memory_bank-features_test[i],axis=1)
         min_distances = np.min(distances)
         
         #print ("min_distance: ", min_distances)

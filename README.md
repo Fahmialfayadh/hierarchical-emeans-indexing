@@ -223,7 +223,7 @@ Measured on the full AgriFood test set (`benchmark_results/full_test/model_metri
 
 | Model | ROC-AUC | PR-AUC | F1@TNR95 | Acc@TNR95 | Elapsed (s) | Avg Candidates | Speedup vs Deep k-NN | Candidate Reduction |
 |---|---|---|---|---|---|---|---|---|
-| Deep k-NN baseline | `0.7186` | `0.2382` | `0.3242` | `0.9051` | `28,853.1` | `337,500.0` | `1.0×` | `0.0%` |
+| Deep k-NN baseline | `0.8413` | `0.5426` | `0.5221` | `0.9239` | `28,853.1` | `337,500.0` | `1.0×` | `0.0%` |
 | **E-means Greedy (`B=1`)** | **`0.8442`** | **`0.5665`** | **`0.5333`** | **`0.9251`** | **`1.19`** | **`778.6`** | **`24,150.4×`** | **`99.77%`** |
 | Adaptive B&B (`B=2`) | `0.8436` | `0.5642` | `0.5310` | `0.9249` | `51.24` | `1,550.1` | `563.1×` | `99.54%` |
 | Adaptive B&B (`B=4`) | `0.8423` | `0.5617` | `0.5272` | `0.9245` | `93.58` | `3,111.7` | `308.3×` | `99.08%` |
@@ -231,7 +231,7 @@ Measured on the full AgriFood test set (`benchmark_results/full_test/model_metri
 
 ![Detection metrics at TNR = 0.95 and inference elapsed time](tnr95_and_elapsed.png)
 
-**Key takeaway:** `E-means Greedy (B=1)` reduces candidate evaluations by **99.77%**, finishes inference across all 900,000 queries in **1.19 s** (**24,150.4×** faster than brute-force Deep k-NN), and improves detection performance across all reported metrics (ROC-AUC `0.8442` vs `0.7186`, PR-AUC `0.5665` vs `0.2382`, F1@TNR95 `0.5333` vs `0.3242`). Increasing the leaf budget (`B = 2, 4, 8`) explores additional candidate leaves via per-query best-first heap expansion (`51.24 s` to `174.79 s`), trading runtime for tighter approximations to exact 1-NN distance.
+**Key takeaway:** `E-means Greedy (B=1)` reduces candidate evaluations by **99.77%**, finishes inference across all 900,000 queries in **1.19 s** (**24,150.4×** faster than the exact `axis=1` Deep k-NN brute-force baseline), and slightly outperforms exact 1-NN across all reported metrics (ROC-AUC `0.8442` vs `0.8413`, PR-AUC `0.5665` vs `0.5426`, F1@TNR95 `0.5333` vs `0.5221`, Acc@TNR95 `0.9251` vs `0.9239`). Increasing the leaf budget (`B = 2, 4, 8`) explores additional candidate leaves via per-query best-first heap expansion (`51.24 s` to `174.79 s`), converging monotonically toward the exact 1-NN baseline metrics. *(The Deep k-NN baseline elapsed time `28,853.1 s` is retained from the full-test `main.py` brute-force loop; `axis=0` and `axis=1` measure ~`6.4 s` vs ~`6.9 s` per 200 queries locally.)*
 
 ---
 
