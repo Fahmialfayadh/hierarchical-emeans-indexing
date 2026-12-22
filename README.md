@@ -22,7 +22,7 @@ $$
 
 The intuition is simple: if $q$ sits close to at least one normal embedding, $s(q)$ is small (normal); if $q$ sits far from every reference point, $s(q)$ is large (anomalous).
 
-The brute-force baseline in `main.py` computes $\lVert q - x_i \rVert_2$ against every vector in $X$, costing $O(ND)$ per query. On the AgriFood dataset ($N = 337{,}500$, $D = 32$, and $Q = 900{,}000$ test queries), that requires
+The brute-force baseline in `deep_knn_baseline.py` computes $\lVert q - x_i \rVert_2$ against every vector in $X$, costing $O(ND)$ per query. On the AgriFood dataset ($N = 337{,}500$, $D = 32$, and $Q = 900{,}000$ test queries), that requires
 
 $$
 Q \times N = 900{,}000 \times 337{,}500 = 3.0375 \times 10^{11} \text{ distance evaluations}.
@@ -231,7 +231,33 @@ Measured on the full AgriFood test set (`benchmark_results/full_test/model_metri
 
 ![Detection metrics at TNR = 0.95 and inference elapsed time](tnr95_and_elapsed.png)
 
-**Key takeaway:** `E-means Greedy (B=1)` reduces candidate evaluations by **99.77%**, finishes inference across all 900,000 queries in **1.19 s** (**24,150.4×** faster than the exact `axis=1` Deep k-NN brute-force baseline), and slightly outperforms exact 1-NN across all reported metrics (ROC-AUC `0.8442` vs `0.8413`, PR-AUC `0.5665` vs `0.5426`, F1@TNR95 `0.5333` vs `0.5221`, Acc@TNR95 `0.9251` vs `0.9239`). Increasing the leaf budget (`B = 2, 4, 8`) explores additional candidate leaves via per-query best-first heap expansion (`51.24 s` to `174.79 s`), converging monotonically toward the exact 1-NN baseline metrics. *(The Deep k-NN baseline elapsed time `28,853.1 s` is retained from the full-test `main.py` brute-force loop; `axis=0` and `axis=1` measure ~`6.4 s` vs ~`6.9 s` per 200 queries locally.)*
+**Key takeaway:** On AgriFood, `E-means Greedy (B=1)` reduces candidate evaluations by **99.77%**, finishes inference across all 900,000 queries in **1.19 s** (**24,150.4×** faster than the exact `axis=1` Deep k-NN brute-force baseline), and slightly outperforms exact 1-NN across all reported metrics (ROC-AUC `0.8442` vs `0.8413`, PR-AUC `0.5665` vs `0.5426`, F1@TNR95 `0.5333` vs `0.5221`, Acc@TNR95 `0.9251` vs `0.9239`). Increasing the leaf budget (`B = 2, 4, 8`) explores additional candidate leaves via per-query best-first heap expansion (`51.24 s` to `174.79 s`), converging monotonically toward the exact 1-NN baseline metrics. *(The Deep k-NN baseline elapsed time `28,853.1 s` is retained from the full-test `deep_knn_baseline.py` brute-force loop; `axis=0` and `axis=1` measure ~`6.4 s` vs ~`6.9 s` per 200 queries locally.)*
+
+### Cross-Dataset Consistency Benchmark (OpenML Anomalies)
+
+To test behavior outside the 32D AgriFood embedding bank, `benchmark_openml_anomalies.ipynb` evaluates the same tree index and search routines across six OpenML tabular anomaly datasets spanning $N_{\text{train}} \in [2{,}948, 209{,}715]$ and $D \in [4, 400]$ (`benchmark_results/openml_consistency/combined_metrics.csv`):
+
+- **Protocol differences from AgriFood:** Each dataset uses a stratified 80/20 split (`X_train` retains the dataset's anomaly rate rather than normal-only references), features are standardized with `StandardScaler` fit on `X_train` only, and `leaf_size` scales as $\min(1024, \max(64, \lfloor N_{\text{train}} / 32 \rfloor))$ so smaller datasets still build multi-level trees (`55`–`305` leaves, depth `4`).
+
+| Dataset ($N_{\text{train}} \times D$) | Model | ROC-AUC ($\Delta$) | PR-AUC ($\Delta$) | F1@TNR95 | Elapsed (s) | Speedup | Cand. Red. |
+|---|---|---|---|---|---|---|---|
+| **Annthyroid** (`5,760 × 6`) | Deep k-NN / `B=1` / `B=8` | `0.8096` / `0.8005` (`-0.0091`) / `0.8087` (`-0.0009`) | `0.2735` / `0.2671` / `0.2693` | `0.3415` / `0.3512` / `0.3267` | `0.46` / `0.03` / `0.51` | `1.0×` / `15.9×` / `0.90×` | `98.0%` / `85.2%` |
+| **Satellite** (`4,080 × 36`) | Deep k-NN / `B=1` / `B=8` | `0.9219` / `0.9178` (`-0.0040`) / `0.9203` (`-0.0015`) | `0.3134` / `0.2510` / `0.3051` | `0.2857` / `0.2895` / `0.2769` | `0.62` / `0.02` / `0.34` | `1.0×` / `26.6×` / `1.8×` | `98.0%` / `85.0%` |
+| **Shuttle** (`37,171 × 9`) | Deep k-NN / `B=1` / `B=8` | `0.7644` / `0.7549` (`-0.0095`) / `0.7664` (`+0.0020`) | `0.1085` / `0.0934` / `0.1061` | `0.1957` / `0.1816` / `0.1986` | `22.39` / `0.09` / `3.12` | `1.0×` / `258.4×` / `7.2×` | `98.2%` / `86.4%` |
+| **Aloi** (`39,999 × 27`) | Deep k-NN / `B=1` / `B=8` | `0.7244` / `0.7238` (`-0.0006`) / `0.7241` (`-0.0003`) | `0.0921` / `0.0896` / `0.0927` | `0.1524` / `0.1578` / `0.1522` | `54.36` / `0.08` / `4.03` | `1.0×` / `678.8×` / `13.5×` | `97.9%` / `85.4%` |
+| **Mulcross** (`209,715 × 4`) | Deep k-NN / `B=1` / `B=8` | `0.0105` / `0.0113` (`+0.0007`) / `0.0105` (`-0.0001`) | `0.0519` / `0.0519` / `0.0519` | `0.0000` / `0.0000` / `0.0000` | `427.52` / `0.35` / `16.43` | `1.0×` / `1,204.7×` / `26.0×` | `99.7%` / `97.3%` |
+| **Speech** (`2,948 × 400`) | Deep k-NN / `B=1` / `B=8` | `0.6958` / `0.6070` (`-0.0888`) / `0.7137` (`+0.0179`) | `0.1248` / `0.0208` / `0.0378` | `0.1200` / `0.0476` / `0.1053` | `1.29` / `0.01` / `0.14` | `1.0×` / `189.5×` / `9.4×` | `97.7%` / `81.8%` |
+
+![Cross-dataset consistency across OpenML anomaly benchmarks](benchmark_results/openml_consistency/consistency_summary.png)
+
+Three findings emerge from the cross-dataset run that do not appear on AgriFood alone:
+
+1. **Increasing the budget $B$ restores or improves detection quality when greedy misses neighbors:** Whereas on AgriFood `B=1` already sat slightly above exact 1-NN and larger $B$ moved down toward it, on OpenML benchmarks increasing $B = 1 \to 2 \to 4 \to 8$ raises detection scores as additional leaves are explored:
+   - On **Speech** ($D = 400$), `Exact-Search Ratio` is `0.0000` for $B \le 8$ (distance concentration in 400D prevents early bound cutoffs), so `B=1` suffers `-0.0888` ROC-AUC and `-0.1039` PR-AUC. Raising $B$ recovers ROC-AUC monotonically (`0.6070 → 0.6690 → 0.6974 → 0.7137`, exceeding exact 1-NN `0.6958`), nearly doubles PR-AUC (`0.0208 → 0.0378`), and more than doubles F1@TNR95 (`0.0476 → 0.1053`), though PR-AUC remains `-0.0869` below brute force at $B=8$.
+   - On **Satellite** ($D = 36$), PR-AUC recovers from `0.2510` (`B=1`) and `0.2250` (`B=2`) to `0.2859` (`B=4`) and `0.3051` (`B=8`, vs `0.3134` baseline).
+   - On **Shuttle** and **Annthyroid**, ROC-AUC increases monotonically with $B$ (`0.7549 → 0.7664` and `0.8005 → 0.8087`), matching or exceeding exact 1-NN at $B \ge 2$ on Shuttle and at $B = 8$ on Annthyroid.
+2. **Approximation accuracy under clustered anomalies (`Mulcross`):** Both exact Deep k-NN (`0.0105`) and the tree variants (`0.0104`–`0.0113`) score near zero ROC-AUC because its anomalies form dense clusters (`10%` of the training split), giving test anomalies closer training neighbors than normal points. Even so, the tree matches exact 1-NN scores within `0.00074` ROC-AUC and `1.0e-5` PR-AUC while cutting candidates by `97.3%–99.7%` and running `26.0×–1,204.7×` faster.
+3. **Break-even scale for per-query `Adaptive B&B`:** `E-means Greedy (B=1)` stays faster than brute force on every dataset (`15.9×` to `1,204.7×`). By contrast, `Adaptive B&B (B=4, 8)` drops below `1×` on small low-dimensional banks such as `Annthyroid` (`0.91×`, `0.90×`) because per-query Python `heapq` overhead exceeds vectorized `np.linalg.norm` over `5,760 × 6` floats, whereas once $N_{\text{train}} \ge 37{,}000$ or $D = 400$ it sustains `7.2×–74.0×` speedups. Across all six datasets, batched `float32` GEMM vs scalar reference (`B=4`, 64-query check) stays within `3.4e-7` to `1.43e-5` max absolute difference.
 
 ---
 
@@ -239,8 +265,9 @@ Measured on the full AgriFood test set (`benchmark_results/full_test/model_metri
 
 | File / Symbol | Role |
 |---|---|
-| `main.py` | Brute-force Deep k-NN baseline and ROC/F1 evaluation |
-| `main.ipynb` | E-means tree index, Greedy & Adaptive B&B routines, and full-test benchmarks |
+| `deep_knn_baseline.py` | Brute-force Deep k-NN baseline and ROC/F1 evaluation |
+| `main.ipynb` | E-means tree index, Greedy & Adaptive B&B routines, and full-test AgriFood benchmarks |
+| `benchmark_openml_anomalies.ipynb` | Cross-dataset consistency benchmark across six OpenML tabular anomaly datasets |
 | `fit_e_means` | Wrapper for `faiss.contrib.e_means.NumpyEmeans` |
 | `TreeNode` / `EMeansTreeIndex` | Node summaries (`centroid`, `radius`, children, and contiguous centroid-shifted leaf/child arrays) and index wrapper |
 | `build_e_means_index` | Recursive offline builder with adaptive $k$ and stopping criteria |
@@ -248,7 +275,9 @@ Measured on the full AgriFood test set (`benchmark_results/full_test/model_metri
 | `evaluate_leaf` / `evaluate_leaf_node` | Reference and contiguous centroid-shifted leaf distance scan |
 | `inference_greedy` / `greedy_query` | Level-contiguous Greedy inference (`B=1`) and single-query wrapper |
 | `inference_adaptive_bnb` / `adaptive_bnb_query` | Batched-Phase-1 Adaptive B&B inference and single-query reference |
-| `laporan.pdf` | Technical report on methodology, complexity analysis, and full-test evaluation |
-| `tnr95_and_elapsed.png` | TNR = 0.95 detection metrics and elapsed-time comparison chart |
+| `laporan.pdf` | Indonesian technical report on methodology, complexity analysis, and AgriFood evaluation |
+| `report_cross_dataset.pdf` | English technical report covering AgriFood and the six-dataset OpenML consistency benchmark |
+| `tnr95_and_elapsed.png` | TNR = 0.95 detection metrics and elapsed-time comparison chart (AgriFood) |
+| `benchmark_results/openml_consistency/consistency_summary.png` | Cross-dataset $\Delta\text{ROC-AUC}$, $\Delta\text{PR-AUC}$, speedup, and candidate reduction summary |
 | `scripts/animate_emeans.py` / `figures/emeans_overview.mp4` | Manim overview animation generator and rendered video |
 | `scripts/animate_emeans_gif.py` / `figures/emeans_demo.gif` | Demo GIF generator and rendered animation |

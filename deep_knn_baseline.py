@@ -8,11 +8,8 @@ Created on Tue Dec  1 15:40:48 2026
 
 import numpy as np
 from datetime import datetime
-import torch
 from sklearn.metrics import roc_auc_score, average_precision_score, roc_curve, precision_recall_curve, auc
 import matplotlib.pyplot as plt
-from matplotlib.colors import ListedColormap
-import matplotlib.patches as mpatches
 
 H= 1000
 W=900
@@ -29,9 +26,8 @@ def inference_deep_knn(features_test, memory_bank):
     
 
     all_scores = []
-    num_test =features_test.shape[0]
-    num_test=W*H
-    print ("num_test:", num_test)
+    num_test = features_test.shape[0]
+    print("num_test:", num_test)
     for i in range(0,num_test):
         print ("i",i)
 
